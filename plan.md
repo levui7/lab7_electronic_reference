@@ -39,9 +39,12 @@ lib/
 │   └── reference_data.dart   # Статический список статей (локальные данные)
 ├── repositories/
 │   └── reference_repository.dart # ReferenceRepository: getItems(), search(), getCategories()
-└── screens/
-    ├── home_screen.dart      # HomeScreen: список, поиск, фильтр
-    └── detail_screen.dart    # DetailScreen: заголовок и текст статьи
+├── screens/
+│   ├── home_screen.dart      # HomeScreen: список, поиск, фильтр, сайдбар
+│   └── detail_screen.dart    # DetailScreen: заголовок и текст статьи
+└── theme/
+    ├── obsidian_theme.dart   # Палитры Obsidian и ThemeData для двух тем
+    └── theme_controller.dart # ThemeController, ThemeScope, ThemeToggle
 ```
 
 Дополнительно:
@@ -106,12 +109,13 @@ test/
 
 Виджеты:
 
-- `Scaffold` с `AppBar` (заголовок «Электронный справочник»).
+- `Scaffold` с `AppBar` (заголовок «Электронный справочник» и кнопка переключения темы `ThemeToggle`).
 - Вверху под AppBar — строка `Row`:
   - слева — `DropdownButton<String>` (фильтр по категориям, первый пункт «Все»);
   - справа — `TextField` с `controller`, `onChanged: onSearchChanged`, `InputDecoration` с иконкой поиска и подсказкой «Поиск по справочнику».
-- Ниже — `ListView.builder` с карточками статей (`ListTile` / `Card`): заголовок, категория, короткий превью текста.
-- При пустом результате — центрированный `Text('Ничего не найдено')`.
+- Ниже — `ListView.separated` со списком заметок (`ListTile`): заголовок, категория, короткое превью текста.
+- На широких экранах слева отображается сайдбар категорий, на узких — `Drawer`.
+- При пустом результате — центрированное сообщение «Ничего не найдено».
 - При нажатии на статью — `Navigator.push` на `DetailScreen` с передачей `ReferenceItem`.
 
 Логика:
@@ -127,11 +131,13 @@ test/
 Файл `lib/screens/detail_screen.dart`.
 
 - `StatelessWidget`, принимает `final ReferenceItem item` в конструкторе.
-- `Scaffold` + `AppBar(title: Text(item.title))`.
-- `SingleChildScrollView` с `Padding`:
-  - заголовок (`Text`, `Theme.of(context).textTheme.headlineSmall`);
-  - категория (чип/серый текст);
-  - полный текст `item.description`.
+- `Scaffold` + `AppBar(title: Text(item.title))` с кнопкой `ThemeToggle`.
+- `SingleChildScrollView` с `Padding` и ограничением ширины 760:
+  - breadcrumb «Справочник / Категория»;
+  - заголовок статьи;
+  - тег категории и номер заметки;
+  - полный текст `item.description` в выделенном блоке;
+  - метаданные «О заметке».
 - Кнопка «Назад» отображается стандартным `AppBar` автоматически.
 
 ---
@@ -141,7 +147,21 @@ test/
 Файл `lib/main.dart`:
 
 - `runApp(const ReferenceApp())`.
-- `MaterialApp` с `home: HomeScreen(repository: ReferenceRepository(kReferenceItems))` (или именованные маршруты `/` и `/detail`).
+- `ReferenceApp` хранит `ThemeController` и через `ValueListenableBuilder` обновляет `themeMode` у `MaterialApp`.
+- `MaterialApp` получает `theme` (светлая Obsidian), `darkTheme` (тёмная Obsidian) и `home: HomeScreen(repository: ReferenceRepository(kReferenceItems))`.
+- `ThemeScope` передаёт контроллер темы экранам, `ThemeToggle` вызывает `toggle()`.
+
+---
+
+## 8.1. Стиль Obsidian и переключение темы
+
+Файлы `lib/theme/obsidian_theme.dart` и `lib/theme/theme_controller.dart`.
+
+- `ObsidianPalette.of(context)` возвращает палитру по `Theme.of(context).brightness`: тёмную (`#1E1E1E` / `#252525` / `#7F6DF2`) или светлую (`#FFFFFF` / `#F6F6F6` / `#6C59E0`).
+- `ObsidianTheme.data(palette)` собирает `ThemeData`: цвета AppBar, полей ввода, списков, разделителей и подсказок.
+- `ThemeController` хранит `ThemeMode` (по умолчанию `ThemeMode.dark`) и методом `toggle()` переключает `dark`/`light`.
+- `ThemeScope` — `InheritedNotifier`, через который `ThemeToggle` на обоих экранах получает контроллер и показывает иконку `light_mode_outlined` / `dark_mode_outlined`.
+- Выбор темы хранится в памяти в течение сессии; настройки и избранное в БД не сохраняются.
 
 ---
 
@@ -159,6 +179,7 @@ test/
 - Ввод текста в поле поиска уменьшает список.
 - Выбор категории в фильтре уменьшает список.
 - Тап по статье открывает `DetailScreen` и показывает заголовок/текст.
+- Кнопка в AppBar переключает `Theme.of(context).brightness` с `dark` на `light`.
 
 Команды:
 ```bash
@@ -166,7 +187,7 @@ flutter test
 flutter analyze
 ```
 
-**Результат (финальная проверка):** 7 юнит-тестов репозитория и 5 виджет-тестов экранов — `12/12 passed`; `flutter analyze` — `No issues found`. Покрыты: полный список, поиск по тексту и названию без учёта регистра, пустой запрос, отсутствие совпадений, фильтр по категории, совместная работа поиска и фильтра, переход на `DetailScreen`, запуск `ReferenceApp`.
+**Результат (финальная проверка):** 7 юнит-тестов репозитория и 6 виджет-тестов экранов — `13/13 passed`; `flutter analyze` — `No issues found`. Покрыты: полный список, поиск по тексту и названию без учёта регистра, пустой запрос, отсутствие совпадений, фильтр по категории, совместная работа поиска и фильтра, переход на `DetailScreen`, запуск `ReferenceApp`, переключение темы.
 
 ---
 
@@ -177,6 +198,7 @@ flutter analyze
 - [x] Web проверён: `flutter build web --release` и `flutter run -d web-server --release` завершились успешно.
 - [ ] Android-эмулятор/телефон не проверялись: `flutter doctor` сообщает об отсутствии `cmdline-tools` и непринятых лицензиях Android SDK. Это не блокирует MVP; iOS-устройство в окружении отсутствует.
 - [x] Поиск и фильтр работают совместно, пустой ввод и пробелы корректно возвращают неотфильтрованный список (покрыто тестами репозитория и виджет-тестами).
+- [x] Тёмная и светлая темы Obsidian переключаются кнопкой в AppBar, состояние темы хранится в `ThemeController`.
 
 ---
 
@@ -188,9 +210,10 @@ flutter analyze
 - [x] Фильтр слева от строки поиска выбирает категорию, «Все» сбрасывает фильтр.
 - [x] Нажатие на статью открывает экран с заголовком, категорией и полным текстом.
 - [x] Данные локальные, без БД и без сети.
+- [x] Интерфейс оформлен в стиле Obsidian; кнопкой в AppBar переключаются тёмная и светлая темы.
 - [x] `flutter test` и `flutter analyze` проходят без ошибок.
 
-**Итог: 7/7 критериев MVP выполнено.** Ограничение проверки: запуск на физическом Android-устройстве не выполнялся из-за настроек SDK в окружении.
+**Итог: 8/8 критериев MVP выполнено.** Ограничение проверки: запуск на физическом Android-устройстве не выполнялось из-за настроек SDK в окружении.
 
 ---
 
@@ -200,4 +223,5 @@ flutter analyze
 - Сортировка по названию/категории.
 - Загрузка статей из JSON-файла через `rootBundle`.
 - Локализация (ru/en).
-- Тема Material 3 с поддержкой тёмного режима.
+- Сохранение выбранной темы между запусками (сейчас переключение действует до перезапуска).
+- Дополнительные цветовые схемы Obsidian (Sepia, Nord и др.).

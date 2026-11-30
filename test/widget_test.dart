@@ -82,4 +82,25 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('переключатель меняет тему с тёмной на светлую', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const ReferenceApp());
+
+    expect(
+      Theme.of(tester.element(find.byType(HomeScreen))).brightness,
+      Brightness.dark,
+    );
+    expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.light_mode_outlined));
+    await tester.pumpAndSettle();
+
+    expect(
+      Theme.of(tester.element(find.byType(HomeScreen))).brightness,
+      Brightness.light,
+    );
+    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
+  });
 }

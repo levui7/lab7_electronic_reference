@@ -1,17 +1,41 @@
-# lab7_electronic_reference
+# Электронный справочник
 
-A new Flutter project.
+Flutter-приложение для просмотра статических справочных статей. Интерфейс оформлен в стиле Obsidian: боковая панель категорий, список заметок, режим чтения статьи и переключение тёмной/светлой темы.
 
-## Getting Started
+## Возможности
 
-This project is a starting point for a Flutter application.
+- список из 12 локальных статей без базы данных и сети;
+- поиск по названию и тексту статьи (регистронезависимый);
+- фильтр по категориям через выпадающий список слева от поиска или через боковую панель;
+- экран статьи с заголовком, тегом категории и полным текстом;
+- переключение тёмной и светлой тем кнопкой в верхней панели главного экрана и экрана статьи;
+- адаптивная компоновка: на узких экранах категории открываются через меню.
 
-A few resources to get you started if this is your first Flutter project:
+По умолчанию приложение запускается в тёмной теме Obsidian. Выбор темы действует до перезапуска приложения.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Структура
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```
+lib/
+├── main.dart                       # Точка входа, ReferenceApp, MaterialApp с themeMode
+├── data/reference_data.dart        # Локальные статьи
+├── models/reference_item.dart      # Модель статьи
+├── repositories/reference_repository.dart # Поиск и фильтрация
+├── screens/
+│   ├── home_screen.dart            # Список, поиск, фильтр, сайдбар
+│   └── detail_screen.dart          # Просмотр статьи
+└── theme/
+    ├── obsidian_theme.dart         # Палитры и ThemeData для тёмной/светлой темы
+    └── theme_controller.dart       # ThemeController, ThemeScope, ThemeToggle
+```
+
+## Запуск и проверка
+
+```bash
+flutter pub get
+flutter run
+flutter analyze
+flutter test
+```
+
+`flutter test` проверяет репозиторий, экраны и переключение темы.
