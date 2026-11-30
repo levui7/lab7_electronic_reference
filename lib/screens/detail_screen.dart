@@ -1,24 +1,59 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/reference_item.dart';
+import '../repositories/reference_repository.dart';
 import '../theme/obsidian_theme.dart';
 import '../theme/theme_controller.dart';
+import 'editor_screen.dart';
 
-class DetailScreen extends StatelessWidget {
-  const DetailScreen({super.key, required this.item});
+class DetailScreen extends StatefulWidget {
+  const DetailScreen({super.key, required this.item, required this.repository});
 
   final ReferenceItem item;
+  final ReferenceRepository repository;
+
+  @override
+  State<DetailScreen> createState() => _DetailScreenState();
+}
+
+class _DetailScreenState extends State<DetailScreen> {
+  late ReferenceItem _item;
+
+  @override
+  void initState() {
+    super.initState();
+    _item = widget.item;
+  }
+
+  Future<void> _openEditor() async {
+    final saved = await Navigator.of(context).push<ReferenceItem>(
+      MaterialPageRoute<ReferenceItem>(
+        builder: (_) =>
+            ArticleEditorScreen(repository: widget.repository, item: _item),
+      ),
+    );
+    if (saved != null && context.mounted) {
+      setState(() {
+        _item = saved;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final palette = ObsidianPalette.of(context);
-    final tag = '#${item.category.toLowerCase().replaceAll(' ', '-')}';
+    final tag = '#${_item.category.toLowerCase().replaceAll(' ', '-')}';
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(item.title),
+        title: Text(_item.title),
         actions: <Widget>[
           const ThemeToggle(),
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Редактировать',
+            onPressed: _openEditor,
+          ),
           const Icon(Icons.bookmark_border, size: 19),
           const SizedBox(width: 12),
         ],
@@ -33,12 +68,12 @@ class DetailScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'Справочник / ${item.category}',
+                    'Справочник / ${_item.category}',
                     style: TextStyle(color: palette.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    item.title,
+                    _item.title,
                     style: TextStyle(
                       color: palette.text,
                       fontSize: 34,
@@ -69,7 +104,7 @@ class DetailScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'Заметка №${item.id}',
+                        'Заметка №${_item.id}',
                         style: TextStyle(color: palette.muted, fontSize: 12),
                       ),
                     ],
@@ -91,7 +126,7 @@ class DetailScreen extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      item.description,
+                      _item.description,
                       style: TextStyle(
                         color: palette.text,
                         fontSize: 17,
@@ -110,9 +145,9 @@ class DetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  _MetaRow(label: 'Категория', value: item.category),
+                  _MetaRow(label: 'Категория', value: _item.category),
                   const SizedBox(height: 8),
-                  _MetaRow(label: 'Идентификатор', value: '${item.id}'),
+                  _MetaRow(label: 'Идентификатор', value: '${_item.id}'),
                   const SizedBox(height: 8),
                   _MetaRow(label: 'Хранилище', value: 'Локальное'),
                 ],

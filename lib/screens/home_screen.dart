@@ -5,6 +5,7 @@ import '../repositories/reference_repository.dart';
 import '../theme/obsidian_theme.dart';
 import '../theme/theme_controller.dart';
 import 'detail_screen.dart';
+import 'editor_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.repository});
@@ -44,8 +45,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openItem(ReferenceItem item) {
     Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => DetailScreen(item: item)),
+      MaterialPageRoute<void>(
+        builder: (_) => DetailScreen(item: item, repository: widget.repository),
+      ),
     );
+  }
+
+  Future<void> _openEditor({ReferenceItem? item}) async {
+    final saved = await Navigator.of(context).push<ReferenceItem>(
+      MaterialPageRoute<ReferenceItem>(
+        builder: (_) =>
+            ArticleEditorScreen(repository: widget.repository, item: item),
+      ),
+    );
+    if (saved != null && context.mounted) {
+      setState(() {});
+    }
   }
 
   @override
@@ -69,7 +84,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: () => _scaffoldKey.currentState?.openDrawer(),
               ),
         title: const Text('Электронный справочник'),
-        actions: const <Widget>[ThemeToggle(), SizedBox(width: 8)],
+        actions: <Widget>[
+          const ThemeToggle(),
+          IconButton(
+            icon: const Icon(Icons.add_outlined),
+            tooltip: 'Новая статья',
+            onPressed: () => _openEditor(),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       drawer: wide
           ? null
@@ -247,6 +270,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                     color: palette.muted,
                                     fontSize: 12,
                                   ),
+                                ),
+                                trailing: IconButton(
+                                  icon: Icon(
+                                    Icons.edit_outlined,
+                                    size: 18,
+                                    color: palette.muted,
+                                  ),
+                                  tooltip: 'Редактировать',
+                                  onPressed: () => _openEditor(item: item),
                                 ),
                                 onTap: () => _openItem(item),
                               );

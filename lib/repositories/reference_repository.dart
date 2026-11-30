@@ -1,7 +1,8 @@
 import '../models/reference_item.dart';
 
 class ReferenceRepository {
-  const ReferenceRepository(this._items);
+  ReferenceRepository(Iterable<ReferenceItem> items)
+    : _items = List<ReferenceItem>.from(items);
 
   static const String allCategories = 'Все';
 
@@ -37,5 +38,26 @@ class ReferenceRepository {
     }
 
     return results.where((item) => item.category == category).toList();
+  }
+
+  int nextId() =>
+      _items.fold<int>(
+        0,
+        (current, item) => item.id > current ? item.id : current,
+      ) +
+      1;
+
+  void addItem(ReferenceItem item) {
+    _items.add(item);
+  }
+
+  void updateItem(ReferenceItem item) {
+    final index = _items.indexWhere((existing) => existing.id == item.id);
+    if (index == -1) {
+      _items.add(item);
+      return;
+    }
+
+    _items[index] = item;
   }
 }
