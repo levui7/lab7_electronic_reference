@@ -96,4 +96,36 @@ void main() {
     );
     expect(localRepository.search('Молекула наследственности.'), isEmpty);
   });
+
+  test('addItem и updateItem вызывают сохранение списка', () async {
+    final snapshots = <List<ReferenceItem>>[];
+    final repository = ReferenceRepository(
+      items,
+      onItemsChanged: (snapshot) async {
+        snapshots.add(snapshot);
+      },
+    );
+
+    repository.addItem(
+      const ReferenceItem(
+        id: 4,
+        title: 'Кванты',
+        category: 'Физика',
+        description: 'Дискретные порции энергии.',
+      ),
+    );
+    repository.updateItem(
+      const ReferenceItem(
+        id: 1,
+        title: 'Фотосинтез (обновлено)',
+        category: 'Биология',
+        description: 'Обновлённое описание.',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(snapshots, hasLength(2));
+    expect(snapshots.last, hasLength(4));
+    expect(snapshots.last.first.title, 'Фотосинтез (обновлено)');
+  });
 }

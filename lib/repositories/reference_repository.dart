@@ -1,12 +1,15 @@
+import 'dart:async';
+
 import '../models/reference_item.dart';
 
 class ReferenceRepository {
-  ReferenceRepository(Iterable<ReferenceItem> items)
+  ReferenceRepository(Iterable<ReferenceItem> items, {this.onItemsChanged})
     : _items = List<ReferenceItem>.from(items);
 
   static const String allCategories = 'Все';
 
   final List<ReferenceItem> _items;
+  final Future<void> Function(List<ReferenceItem>)? onItemsChanged;
 
   List<ReferenceItem> getItems() => List<ReferenceItem>.unmodifiable(_items);
 
@@ -49,15 +52,23 @@ class ReferenceRepository {
 
   void addItem(ReferenceItem item) {
     _items.add(item);
+    _notifyChanged();
   }
 
   void updateItem(ReferenceItem item) {
     final index = _items.indexWhere((existing) => existing.id == item.id);
     if (index == -1) {
       _items.add(item);
-      return;
+    } else {
+      _items[index] = item;
     }
+    _notifyChanged();
+  }
 
-    _items[index] = item;
+  void _notifyChanged() {
+    final callback = onItemsChanged;
+    if (callback != null) {
+      unawaited(callback(List<ReferenceItem>.unmodifiable(_items)));
+    }
   }
 }

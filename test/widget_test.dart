@@ -5,7 +5,9 @@ import 'package:lab7_electronic_reference/repositories/reference_repository.dart
 import 'package:lab7_electronic_reference/screens/detail_screen.dart';
 import 'package:lab7_electronic_reference/screens/editor_screen.dart';
 import 'package:lab7_electronic_reference/screens/home_screen.dart';
+import 'package:lab7_electronic_reference/storage/notes_storage.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pumpHomeWithRepository(
   WidgetTester tester,
@@ -204,5 +206,40 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('новая статья сохраняется и восстанавливается из хранилища', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final storage = NotesStorage();
+    final repository = ReferenceRepository(
+      kReferenceItems,
+      onItemsChanged: storage.saveItems,
+    );
+    await _pumpHomeWithRepository(tester, repository);
+
+    await tester.tap(find.byIcon(Icons.add_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.titleFieldKey),
+      'Кванты',
+    );
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.categoryFieldKey),
+      'Физика',
+    );
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.descriptionFieldKey),
+      'Дискретные порции энергии.',
+    );
+    await tester.tap(find.byKey(ArticleEditorScreen.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    final restored = await storage.loadItems();
+
+    expect(restored, hasLength(kReferenceItems.length + 1));
+    expect(restored.last.title, 'Кванты');
+    expect(restored.last.category, 'Физика');
   });
 }
