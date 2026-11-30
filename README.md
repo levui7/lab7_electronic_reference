@@ -1,17 +1,47 @@
-# lab7_electronic_reference
+# Электронный справочник
 
-A new Flutter project.
+Flutter-приложение для просмотра, добавления и редактирования локальных справочных статей. Изменения сохраняются между запусками через `shared_preferences`. Интерфейс оформлен в стиле Obsidian: боковая панель категорий, список заметок, режим чтения статьи и переключение тёмной/светлой темы.
 
-## Getting Started
+## Возможности
 
-This project is a starting point for a Flutter application.
+- список из 12 стартовых статей без базы данных и сети;
+- поиск по названию и тексту статьи (регистронезависимый);
+- фильтр по категориям через выпадающий список слева от поиска или через боковую панель;
+- экран статьи с заголовком, тегом категории и полным текстом;
+- добавление статьи кнопкой «+» в верхней панели;
+- редактирование статьи кнопкой карандаша в списке или на экране чтения;
+- валидация формы: название, категория и текст не могут быть пустыми;
+- сохранение добавленных и изменённых статей в локальном хранилище между запусками;
+- переключение тёмной и светлой тем кнопкой в верхней панели;
+- адаптивная компоновка: на узких экранах категории открываются через меню.
 
-A few resources to get you started if this is your first Flutter project:
+По умолчанию приложение запускается в тёмной теме Obsidian. Статьи загружаются из `shared_preferences` при старте и сохраняются после добавления/редактирования; выбранная тема пока действует только до перезапуска.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Структура
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```
+lib/
+├── main.dart                       # Точка входа, ReferenceApp, MaterialApp с themeMode
+├── data/reference_data.dart        # Стартовые статьи
+├── models/reference_item.dart      # Модель статьи, copyWith, JSON
+├── repositories/reference_repository.dart # Поиск, фильтр, addItem/updateItem/nextId
+├── storage/notes_storage.dart      # Загрузка и сохранение статей в shared_preferences
+├── screens/
+│   ├── home_screen.dart            # Список, поиск, фильтр, сайдбар, кнопка «+»
+│   ├── detail_screen.dart          # Просмотр статьи и переход к редактированию
+│   └── editor_screen.dart          # Форма добавления/редактирования статьи
+└── theme/
+    ├── obsidian_theme.dart         # Палитры и ThemeData для тёмной/светлой темы
+    └── theme_controller.dart       # ThemeController, ThemeScope, ThemeToggle
+```
+
+## Запуск и проверка
+
+```bash
+flutter pub get
+flutter run
+flutter analyze
+flutter test
+```
+
+`flutter test` проверяет репозиторий, поиск, фильтр, переключение темы, сценарии добавления/редактирования и восстановление статей из хранилища.

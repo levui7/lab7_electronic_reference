@@ -11,6 +11,20 @@ class ReferenceItem {
   final String category;
   final String description;
 
+  ReferenceItem copyWith({
+    int? id,
+    String? title,
+    String? category,
+    String? description,
+  }) {
+    return ReferenceItem(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      category: category ?? this.category,
+      description: description ?? this.description,
+    );
+  }
+
   factory ReferenceItem.fromJson(Map<String, dynamic> json) {
     return ReferenceItem(
       id: json['id'] as int,

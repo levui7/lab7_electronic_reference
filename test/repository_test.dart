@@ -58,4 +58,74 @@ void main() {
   test('getCategories возвращает уникальные категории', () {
     expect(repository.getCategories(), <String>['Биология', 'География']);
   });
+
+  test('addItem добавляет статью и увеличивает следующий id', () {
+    final localRepository = ReferenceRepository(items);
+    expect(localRepository.nextId(), 4);
+
+    localRepository.addItem(
+      const ReferenceItem(
+        id: 4,
+        title: 'Кванты',
+        category: 'Физика',
+        description: 'Дискретные порции энергии.',
+      ),
+    );
+
+    expect(localRepository.getItems(), hasLength(4));
+    expect(localRepository.getItems().last.title, 'Кванты');
+    expect(localRepository.nextId(), 5);
+    expect(localRepository.getCategories(), contains('Физика'));
+  });
+
+  test('updateItem заменяет статью с тем же id', () {
+    final localRepository = ReferenceRepository(items);
+    localRepository.updateItem(
+      const ReferenceItem(
+        id: 2,
+        title: 'ДНК и РНК',
+        category: 'Биология',
+        description: 'Обновлённое описание.',
+      ),
+    );
+
+    expect(localRepository.getItems(), hasLength(3));
+    expect(
+      localRepository.search('ДНК и РНК').single.description,
+      'Обновлённое описание.',
+    );
+    expect(localRepository.search('Молекула наследственности.'), isEmpty);
+  });
+
+  test('addItem и updateItem вызывают сохранение списка', () async {
+    final snapshots = <List<ReferenceItem>>[];
+    final repository = ReferenceRepository(
+      items,
+      onItemsChanged: (snapshot) async {
+        snapshots.add(snapshot);
+      },
+    );
+
+    repository.addItem(
+      const ReferenceItem(
+        id: 4,
+        title: 'Кванты',
+        category: 'Физика',
+        description: 'Дискретные порции энергии.',
+      ),
+    );
+    repository.updateItem(
+      const ReferenceItem(
+        id: 1,
+        title: 'Фотосинтез (обновлено)',
+        category: 'Биология',
+        description: 'Обновлённое описание.',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(snapshots, hasLength(2));
+    expect(snapshots.last, hasLength(4));
+    expect(snapshots.last.first.title, 'Фотосинтез (обновлено)');
+  });
 }

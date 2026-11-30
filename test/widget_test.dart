@@ -3,15 +3,23 @@ import 'package:lab7_electronic_reference/data/reference_data.dart';
 import 'package:lab7_electronic_reference/main.dart';
 import 'package:lab7_electronic_reference/repositories/reference_repository.dart';
 import 'package:lab7_electronic_reference/screens/detail_screen.dart';
+import 'package:lab7_electronic_reference/screens/editor_screen.dart';
 import 'package:lab7_electronic_reference/screens/home_screen.dart';
+import 'package:lab7_electronic_reference/storage/notes_storage.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> _pumpHomeWithRepository(
+  WidgetTester tester,
+  ReferenceRepository repository,
+) async {
+  await tester.pumpWidget(
+    MaterialApp(home: HomeScreen(repository: repository)),
+  );
+}
 
 Future<void> _pumpHome(WidgetTester tester) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: HomeScreen(repository: ReferenceRepository(kReferenceItems)),
-    ),
-  );
+  await _pumpHomeWithRepository(tester, ReferenceRepository(kReferenceItems));
 }
 
 void main() {
@@ -81,5 +89,157 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('переключатель меняет тему с тёмной на светлую', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const ReferenceApp());
+
+    expect(
+      Theme.of(tester.element(find.byType(HomeScreen))).brightness,
+      Brightness.dark,
+    );
+    expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.light_mode_outlined));
+    await tester.pumpAndSettle();
+
+    expect(
+      Theme.of(tester.element(find.byType(HomeScreen))).brightness,
+      Brightness.light,
+    );
+    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
+  });
+
+  testWidgets('пустая форма не создаёт статью', (WidgetTester tester) async {
+    final repository = ReferenceRepository(kReferenceItems);
+    await _pumpHomeWithRepository(tester, repository);
+
+    await tester.tap(find.byIcon(Icons.add_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ArticleEditorScreen.saveButtonKey));
+    await tester.pump();
+
+    expect(find.text('Введите название статьи'), findsOneWidget);
+    expect(find.text('Укажите категорию'), findsOneWidget);
+    expect(find.text('Добавьте текст статьи'), findsOneWidget);
+    expect(repository.getItems(), hasLength(kReferenceItems.length));
+  });
+
+  testWidgets('форма добавляет новую статью в список', (
+    WidgetTester tester,
+  ) async {
+    final repository = ReferenceRepository(kReferenceItems);
+    await _pumpHomeWithRepository(tester, repository);
+
+    await tester.tap(find.byIcon(Icons.add_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.titleFieldKey),
+      'Кванты',
+    );
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.categoryFieldKey),
+      'Физика',
+    );
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.descriptionFieldKey),
+      'Дискретные порции энергии.',
+    );
+    await tester.tap(find.byKey(ArticleEditorScreen.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(repository.getItems(), hasLength(kReferenceItems.length + 1));
+    expect(repository.getItems().last.title, 'Кванты');
+
+    await tester.enterText(find.byType(TextField), 'Кванты');
+    await tester.pump();
+
+    expect(find.widgetWithText(ListTile, 'Кванты'), findsOneWidget);
+  });
+
+  testWidgets('редактирование статьи из списка обновляет репозиторий', (
+    WidgetTester tester,
+  ) async {
+    final repository = ReferenceRepository(kReferenceItems);
+    await _pumpHomeWithRepository(tester, repository);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.titleFieldKey),
+      'Фотосинтез (обновлено)',
+    );
+    await tester.tap(find.byKey(ArticleEditorScreen.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(repository.getItems().first.title, 'Фотосинтез (обновлено)');
+    expect(find.text('Фотосинтез (обновлено)'), findsOneWidget);
+  });
+
+  testWidgets('редактирование статьи с экрана чтения обновляет текст', (
+    WidgetTester tester,
+  ) async {
+    final repository = ReferenceRepository(kReferenceItems);
+    await _pumpHomeWithRepository(tester, repository);
+
+    await tester.tap(find.widgetWithText(ListTile, 'ДНК'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.descriptionFieldKey),
+      'Обновлённое описание ДНК.',
+    );
+    await tester.tap(find.byKey(ArticleEditorScreen.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(
+      repository.search('ДНК').single.description,
+      'Обновлённое описание ДНК.',
+    );
+    expect(
+      find.descendant(
+        of: find.byType(DetailScreen),
+        matching: find.text('Обновлённое описание ДНК.'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('новая статья сохраняется и восстанавливается из хранилища', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final storage = NotesStorage();
+    final repository = ReferenceRepository(
+      kReferenceItems,
+      onItemsChanged: storage.saveItems,
+    );
+    await _pumpHomeWithRepository(tester, repository);
+
+    await tester.tap(find.byIcon(Icons.add_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.titleFieldKey),
+      'Кванты',
+    );
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.categoryFieldKey),
+      'Физика',
+    );
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.descriptionFieldKey),
+      'Дискретные порции энергии.',
+    );
+    await tester.tap(find.byKey(ArticleEditorScreen.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    final restored = await storage.loadItems();
+
+    expect(restored, hasLength(kReferenceItems.length + 1));
+    expect(restored.last.title, 'Кванты');
+    expect(restored.last.category, 'Физика');
   });
 }
