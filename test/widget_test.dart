@@ -27,7 +27,7 @@ void main() {
     await tester.pumpWidget(const ReferenceApp());
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Электронный справочник'), findsOneWidget);
+    expect(find.text('Electronic Reference'), findsOneWidget);
   });
 
   testWidgets('главный экран показывает все статьи', (
@@ -91,25 +91,70 @@ void main() {
     );
   });
 
-  testWidgets('переключатель меняет тему с тёмной на светлую', (
+  testWidgets('переключатель меняет тему со светлой на тёмную', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const ReferenceApp());
 
     expect(
       Theme.of(tester.element(find.byType(HomeScreen))).brightness,
-      Brightness.dark,
+      Brightness.light,
     );
-    expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.light_mode_outlined));
+    await tester.tap(find.byIcon(Icons.dark_mode_outlined));
     await tester.pumpAndSettle();
 
     expect(
       Theme.of(tester.element(find.byType(HomeScreen))).brightness,
-      Brightness.light,
+      Brightness.dark,
     );
-    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+  });
+
+  testWidgets('кнопка в списке добавляет статью в избранное', (
+    WidgetTester tester,
+  ) async {
+    final repository = ReferenceRepository(kReferenceItems);
+    await _pumpHomeWithRepository(tester, repository);
+
+    final tile = find.widgetWithText(ListTile, 'Фотосинтез');
+    await tester.tap(
+      find.descendant(of: tile, matching: find.byIcon(Icons.bookmark_border)),
+    );
+    await tester.pump();
+
+    expect(repository.search('Фотосинтез').single.isFavorite, isTrue);
+    expect(
+      find.descendant(of: tile, matching: find.byIcon(Icons.bookmark)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('закладка добавляет статью в избранное', (
+    WidgetTester tester,
+  ) async {
+    final repository = ReferenceRepository(kReferenceItems);
+    await _pumpHomeWithRepository(tester, repository);
+
+    await tester.tap(find.widgetWithText(ListTile, 'ДНК'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(DetailScreen.favoriteButtonKey));
+    await tester.pump();
+
+    expect(repository.search('ДНК').single.isFavorite, isTrue);
+    expect(find.byIcon(Icons.bookmark), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(ListTile, 'ДНК'), findsOneWidget);
+
+    await tester.tap(find.byKey(HomeScreen.favoritesButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(ListTile, 'ДНК'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Фотосинтез'), findsNothing);
   });
 
   testWidgets('пустая форма не создаёт статью', (WidgetTester tester) async {
@@ -206,6 +251,61 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('избранное, правки и новые статьи переживают перезапуск', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final storage = NotesStorage();
+    final repository = ReferenceRepository(
+      await storage.loadItems(),
+      onItemsChanged: storage.saveItems,
+    );
+    await _pumpHomeWithRepository(tester, repository);
+
+    final firstTile = find.widgetWithText(ListTile, 'Фотосинтез');
+    await tester.tap(
+      find.descendant(
+        of: firstTile,
+        matching: find.byIcon(Icons.bookmark_border),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.titleFieldKey),
+      'Фотосинтез (v2)',
+    );
+    await tester.tap(find.byKey(ArticleEditorScreen.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.add_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.titleFieldKey),
+      'Новая заметка',
+    );
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.categoryFieldKey),
+      'Прочее',
+    );
+    await tester.enterText(
+      find.byKey(ArticleEditorScreen.descriptionFieldKey),
+      'Текст новой заметки.',
+    );
+    await tester.tap(find.byKey(ArticleEditorScreen.saveButtonKey));
+    await tester.pumpAndSettle();
+
+    final restored = await storage.loadItems();
+    final restarted = ReferenceRepository(restored);
+    final restoredFirst = restarted.getItems().first;
+
+    expect(restoredFirst.title, 'Фотосинтез (v2)');
+    expect(restoredFirst.isFavorite, isTrue);
+    expect(restored.any((item) => item.title == 'Новая заметка'), isTrue);
   });
 
   testWidgets('новая статья сохраняется и восстанавливается из хранилища', (

@@ -37,6 +37,17 @@ void main() {
     expect(restored.last.category, 'Физика');
   });
 
+  test('saveItems сохраняет отметку избранного', () async {
+    final items = <ReferenceItem>[
+      kReferenceItems.first.copyWith(isFavorite: true),
+    ];
+
+    await NotesStorage().saveItems(items);
+    final restored = await NotesStorage().loadItems();
+
+    expect(restored.single.isFavorite, isTrue);
+  });
+
   test(
     'loadItems возвращает стартовые статьи при повреждённых данных',
     () async {

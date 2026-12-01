@@ -97,6 +97,19 @@ void main() {
     expect(localRepository.search('Молекула наследственности.'), isEmpty);
   });
 
+  test('toggleFavorite добавляет и убирает статью из избранного', () {
+    final localRepository = ReferenceRepository(items);
+    expect(localRepository.getFavorites(), isEmpty);
+
+    localRepository.toggleFavorite(2);
+    expect(localRepository.getFavorites().single.title, 'ДНК');
+    expect(localRepository.filter(favoritesOnly: true).single.id, 2);
+
+    localRepository.toggleFavorite(2);
+    expect(localRepository.getFavorites(), isEmpty);
+    expect(localRepository.filter(favoritesOnly: true), isEmpty);
+  });
+
   test('addItem и updateItem вызывают сохранение списка', () async {
     final snapshots = <List<ReferenceItem>>[];
     final repository = ReferenceRepository(

@@ -1,11 +1,11 @@
 {
-    "name": "lab7_electronic_reference",
-    "short_name": "lab7_electronic_reference",
+    "name": "Electronic Reference",
+    "short_name": "Electronic Reference",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFFFFF",
+    "theme_color": "#6C59E0",
+    "description": "Electronic Reference",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

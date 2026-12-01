@@ -53,7 +53,7 @@ class _ReferenceAppState extends State<ReferenceApp> {
         return ThemeScope(
           controller: _themeController,
           child: MaterialApp(
-            title: 'Электронный справочник',
+            title: 'Electronic Reference',
             debugShowCheckedModeBanner: false,
             theme: ObsidianTheme.data(ObsidianPalette.light),
             darkTheme: ObsidianTheme.data(ObsidianPalette.dark),

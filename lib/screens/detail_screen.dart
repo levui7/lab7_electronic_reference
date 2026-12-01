@@ -9,6 +9,8 @@ import 'editor_screen.dart';
 class DetailScreen extends StatefulWidget {
   const DetailScreen({super.key, required this.item, required this.repository});
 
+  static const Key favoriteButtonKey = Key('detail-favorite-button');
+
   final ReferenceItem item;
   final ReferenceRepository repository;
 
@@ -23,6 +25,12 @@ class _DetailScreenState extends State<DetailScreen> {
   void initState() {
     super.initState();
     _item = widget.item;
+  }
+
+  void _toggleFavorite() {
+    setState(() {
+      _item = widget.repository.toggleFavorite(_item.id);
+    });
   }
 
   Future<void> _openEditor() async {
@@ -54,7 +62,17 @@ class _DetailScreenState extends State<DetailScreen> {
             tooltip: 'Редактировать',
             onPressed: _openEditor,
           ),
-          const Icon(Icons.bookmark_border, size: 19),
+          IconButton(
+            key: DetailScreen.favoriteButtonKey,
+            icon: Icon(
+              _item.isFavorite ? Icons.bookmark : Icons.bookmark_border,
+            ),
+            color: _item.isFavorite ? palette.accent : null,
+            tooltip: _item.isFavorite
+                ? 'Убрать из избранного'
+                : 'Добавить в избранное',
+            onPressed: _toggleFavorite,
+          ),
           const SizedBox(width: 12),
         ],
       ),

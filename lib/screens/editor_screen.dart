@@ -49,7 +49,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
     Navigator.of(context).pop<void>();
   }
 
-  void _save() {
+  Future<void> _save() async {
     final title = _titleController.text.trim();
     final category = _categoryController.text.trim();
     final description = _descriptionController.text.trim();
@@ -84,7 +84,8 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
       widget.repository.addItem(item);
     }
 
-    if (context.mounted) {
+    await widget.repository.pendingSave;
+    if (mounted) {
       Navigator.of(context).pop<ReferenceItem>(item);
     }
   }

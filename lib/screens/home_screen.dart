@@ -10,6 +10,8 @@ import 'editor_screen.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.repository});
 
+  static const Key favoritesButtonKey = Key('home-favorites-button');
+
   final ReferenceRepository repository;
 
   @override
@@ -34,8 +36,12 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  List<ReferenceItem> get _items =>
-      widget.repository.filter(category: _selectedCategory, query: _query);
+  List<ReferenceItem> get _items {
+    if (_selectedCategory == ReferenceRepository.favoritesCategory) {
+      return widget.repository.filter(query: _query, favoritesOnly: true);
+    }
+    return widget.repository.filter(category: _selectedCategory, query: _query);
+  }
 
   void _selectCategory(String category) {
     setState(() {
@@ -43,12 +49,24 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _openItem(ReferenceItem item) {
-    Navigator.of(context).push<void>(
+  void _toggleFavoritesView() {
+    setState(() {
+      _selectedCategory =
+          _selectedCategory == ReferenceRepository.favoritesCategory
+          ? ReferenceRepository.allCategories
+          : ReferenceRepository.favoritesCategory;
+    });
+  }
+
+  Future<void> _openItem(ReferenceItem item) async {
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => DetailScreen(item: item, repository: widget.repository),
       ),
     );
+    if (context.mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _openEditor({ReferenceItem? item}) async {
@@ -69,9 +87,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final items = _items;
     final categories = <String>[
       ReferenceRepository.allCategories,
+      ReferenceRepository.favoritesCategory,
       ...widget.repository.getCategories(),
     ];
     final wide = MediaQuery.of(context).size.width >= 760;
+    final favoritesSelected =
+        _selectedCategory == ReferenceRepository.favoritesCategory;
 
     return Scaffold(
       key: _scaffoldKey,
@@ -83,8 +104,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 tooltip: 'Категории',
                 onPressed: () => _scaffoldKey.currentState?.openDrawer(),
               ),
-        title: const Text('Электронный справочник'),
+        title: const Text('Electronic Reference'),
         actions: <Widget>[
+          IconButton(
+            key: HomeScreen.favoritesButtonKey,
+            icon: Icon(
+              favoritesSelected ? Icons.bookmark : Icons.bookmark_border,
+            ),
+            color: favoritesSelected ? palette.accent : null,
+            tooltip: favoritesSelected ? 'Показать все статьи' : 'Избранное',
+            onPressed: _toggleFavoritesView,
+          ),
           const ThemeToggle(),
           IconButton(
             icon: const Icon(Icons.add_outlined),
@@ -193,6 +223,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(
                           _selectedCategory == ReferenceRepository.allCategories
                               ? 'Все заметки'
+                              : _selectedCategory ==
+                                    ReferenceRepository.favoritesCategory
+                              ? 'Избранные заметки'
                               : _selectedCategory,
                           style: TextStyle(
                             color: palette.muted,
@@ -216,13 +249,17 @@ class _HomeScreenState extends State<HomeScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
                                 Icon(
-                                  Icons.search_off_outlined,
+                                  favoritesSelected
+                                      ? Icons.bookmark_border
+                                      : Icons.search_off_outlined,
                                   size: 34,
                                   color: palette.muted,
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
-                                  'Ничего не найдено',
+                                  favoritesSelected
+                                      ? 'В избранном пока пусто'
+                                      : 'Ничего не найдено',
                                   style: TextStyle(
                                     color: palette.text,
                                     fontSize: 15,
@@ -231,7 +268,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'Измените запрос или категорию',
+                                  favoritesSelected
+                                      ? 'Откройте статью и нажмите на закладку'
+                                      : 'Измените запрос или категорию',
                                   style: TextStyle(
                                     color: palette.muted,
                                     fontSize: 12,
@@ -271,14 +310,40 @@ class _HomeScreenState extends State<HomeScreen> {
                                     fontSize: 12,
                                   ),
                                 ),
-                                trailing: IconButton(
-                                  icon: Icon(
-                                    Icons.edit_outlined,
-                                    size: 18,
-                                    color: palette.muted,
-                                  ),
-                                  tooltip: 'Редактировать',
-                                  onPressed: () => _openEditor(item: item),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    IconButton(
+                                      icon: Icon(
+                                        item.isFavorite
+                                            ? Icons.bookmark
+                                            : Icons.bookmark_border,
+                                        size: 18,
+                                        color: item.isFavorite
+                                            ? palette.accent
+                                            : palette.muted,
+                                      ),
+                                      tooltip: item.isFavorite
+                                          ? 'Убрать из избранного'
+                                          : 'В избранное',
+                                      onPressed: () {
+                                        setState(() {
+                                          widget.repository.toggleFavorite(
+                                            item.id,
+                                          );
+                                        });
+                                      },
+                                    ),
+                                    IconButton(
+                                      icon: Icon(
+                                        Icons.edit_outlined,
+                                        size: 18,
+                                        color: palette.muted,
+                                      ),
+                                      tooltip: 'Редактировать',
+                                      onPressed: () => _openEditor(item: item),
+                                    ),
+                                  ],
                                 ),
                                 onTap: () => _openItem(item),
                               );
@@ -311,6 +376,7 @@ class _CategorySidebar extends StatelessWidget {
     final palette = ObsidianPalette.of(context);
     final categories = <String>[
       ReferenceRepository.allCategories,
+      ReferenceRepository.favoritesCategory,
       ...repository.getCategories(),
     ];
 
@@ -362,8 +428,17 @@ class _CategorySidebar extends StatelessWidget {
                   for (final category in categories)
                     _CategoryTile(
                       category: category,
+                      icon: category == ReferenceRepository.favoritesCategory
+                          ? Icons.bookmark_outline
+                          : null,
+                      selectedIcon:
+                          category == ReferenceRepository.favoritesCategory
+                          ? Icons.bookmark
+                          : null,
                       count: category == ReferenceRepository.allCategories
                           ? repository.getItems().length
+                          : category == ReferenceRepository.favoritesCategory
+                          ? repository.getFavorites().length
                           : repository.filter(category: category).length,
                       selected: category == selectedCategory,
                       onTap: () => onCategorySelected(category),
@@ -392,12 +467,16 @@ class _CategoryTile extends StatelessWidget {
     required this.count,
     required this.selected,
     required this.onTap,
+    this.icon,
+    this.selectedIcon,
   });
 
   final String category;
   final int count;
   final bool selected;
   final VoidCallback onTap;
+  final IconData? icon;
+  final IconData? selectedIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -415,7 +494,9 @@ class _CategoryTile extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Icon(
-              selected ? Icons.folder_open_outlined : Icons.folder_outlined,
+              selected
+                  ? selectedIcon ?? Icons.folder_open_outlined
+                  : icon ?? Icons.folder_outlined,
               size: 16,
               color: selected ? palette.accentText : palette.muted,
             ),

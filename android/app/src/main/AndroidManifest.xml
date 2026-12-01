@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="lab7_electronic_reference"
+        android:label="Electronic Reference"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

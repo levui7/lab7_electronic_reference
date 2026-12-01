@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 class ThemeController extends ValueNotifier<ThemeMode> {
-  ThemeController([super.value = ThemeMode.dark]);
+  ThemeController([super.value = ThemeMode.light]);
 
   bool get isDark => value != ThemeMode.light;
 
